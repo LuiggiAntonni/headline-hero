@@ -1,0 +1,97 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// User & Authentication
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  passwordHash  String
+  name          String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  experiments   Experiment[]
+  apiTokens     ApiToken[]
+}
+
+// API Token for tracking
+model ApiToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  name      String
+  userId    String
+  user      User     @relate(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  lastUsed  DateTime?
+
+  experiments Experiment[]
+
+  @@index([userId])
+}
+
+// Experiment (A/B Test)
+model Experiment {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  status      String   @default("draft") // draft, running, paused, completed
+  userId      String
+  user        User     @relate(fields: [userId], references: [id], onDelete: Cascade)
+  apiTokenId  String
+  apiToken    ApiToken @relate(fields: [apiTokenId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  variations  Variation[]
+  events      Event[]
+
+  @@index([userId])
+  @@index([apiTokenId])
+  @@index([status])
+}
+
+// Variation (Headline version)
+model Variation {
+  id           String     @id @default(cuid())
+  experimentId String
+  experiment   Experiment @relate(fields: [experimentId], references: [id], onDelete: Cascade)
+  name         String     // "Control", "Variant A", etc
+  headline     String     // The actual headline text
+  weight       Int        @default(50) // Traffic allocation %
+  isControl    Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  events       Event[]
+
+  @@index([experimentId])
+}
+
+// Event (Impression or Conversion)
+model Event {
+  id           String     @id @default(cuid())
+  experimentId String
+  experiment   Experiment @relate(fields: [experimentId], references: [id], onDelete: Cascade)
+  variationId  String
+  variation    Variation  @relate(fields: [variationId], references: [id], onDelete: Cascade)
+  type         String     // "impression" or "conversion"
+  sessionId    String?    // Browser session ID
+  userId       String?    // End-user ID (if tracked)
+  metadata     String?    // JSON string for extra data
+  createdAt    DateTime   @default(now())
+
+  @@index([experimentId])
+  @@index([variationId])
+  @@index([type])
+  @@index([sessionId])
+  @@index([createdAt])
+}
