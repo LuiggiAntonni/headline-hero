@@ -87,6 +87,75 @@
   };
   window.HeadlineHero.variation = variation;
 
+  // Apply styles to an element
+  function applyStylesToElement(element) {
+    element.textContent = variation.headline;
+    element.setAttribute('data-hh-variation', variation.id);
+
+    // Apply inline styles
+    if (variation.styles) {
+      if (variation.styles.fontSize) element.style.fontSize = variation.styles.fontSize;
+      if (variation.styles.fontWeight) element.style.fontWeight = variation.styles.fontWeight;
+      if (variation.styles.color) element.style.color = variation.styles.color;
+      if (variation.styles.fontFamily) element.style.fontFamily = variation.styles.fontFamily;
+      if (variation.styles.lineHeight) element.style.lineHeight = variation.styles.lineHeight;
+      if (variation.styles.letterSpacing) element.style.letterSpacing = variation.styles.letterSpacing;
+      if (variation.styles.textAlign) element.style.textAlign = variation.styles.textAlign;
+      if (variation.styles.textTransform) element.style.textTransform = variation.styles.textTransform;
+      if (variation.styles.textDecoration) element.style.textDecoration = variation.styles.textDecoration;
+      if (variation.styles.fontStyle) element.style.fontStyle = variation.styles.fontStyle;
+    }
+
+    // Apply custom CSS via style tag
+    if (variation.customCss && variation.customCss.trim() !== '') {
+      var styleId = 'hh-custom-' + variation.id;
+      if (!document.getElementById(styleId)) {
+        var styleTag = document.createElement('style');
+        styleTag.id = styleId;
+        styleTag.textContent = '[data-hh-variation="' + variation.id + '"] {' + variation.customCss + '}';
+        document.head.appendChild(styleTag);
+      }
+    }
+
+    // Apply animation
+    if (variation.animation && variation.animation.type && variation.animation.type !== 'none') {
+      var animId = 'hh-anim-' + variation.animation.type;
+      if (!document.getElementById(animId)) {
+        var animStyle = document.createElement('style');
+        animStyle.id = animId;
+        var keyframes = '';
+
+        if (variation.animation.type === 'fadeIn') {
+          keyframes = '@keyframes hhFadeIn { from { opacity: 0; } to { opacity: 1; } }';
+          element.style.animation = 'hhFadeIn ' + (variation.animation.duration || '0.6s') + ' ' + (variation.animation.easing || 'ease-out');
+        } else if (variation.animation.type === 'slideUp') {
+          keyframes = '@keyframes hhSlideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }';
+          element.style.animation = 'hhSlideUp ' + (variation.animation.duration || '0.6s') + ' ' + (variation.animation.easing || 'ease-out');
+        } else if (variation.animation.type === 'slideDown') {
+          keyframes = '@keyframes hhSlideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }';
+          element.style.animation = 'hhSlideDown ' + (variation.animation.duration || '0.6s') + ' ' + (variation.animation.easing || 'ease-out');
+        } else if (variation.animation.type === 'scaleIn') {
+          keyframes = '@keyframes hhScaleIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }';
+          element.style.animation = 'hhScaleIn ' + (variation.animation.duration || '0.6s') + ' ' + (variation.animation.easing || 'ease-out');
+        }
+
+        if (keyframes) {
+          animStyle.textContent = keyframes;
+          document.head.appendChild(animStyle);
+        }
+      } else {
+        // Animation already exists, just apply it
+        var animName = variation.animation.type === 'fadeIn' ? 'hhFadeIn' :
+                       variation.animation.type === 'slideUp' ? 'hhSlideUp' :
+                       variation.animation.type === 'slideDown' ? 'hhSlideDown' :
+                       variation.animation.type === 'scaleIn' ? 'hhScaleIn' : '';
+        if (animName) {
+          element.style.animation = animName + ' ' + (variation.animation.duration || '0.6s') + ' ' + (variation.animation.easing || 'ease-out');
+        }
+      }
+    }
+  }
+
   // Only apply if headline exists and is not empty
   if (!variation.headline || variation.headline.trim() === '') {
     return; // Do nothing if headline is empty - prevents showing placeholder text
@@ -96,8 +165,7 @@
   var elements = document.querySelectorAll(selector);
   if (elements.length > 0) {
     for (var i = 0; i < elements.length; i++) {
-      elements[i].textContent = variation.headline;
-      elements[i].setAttribute('data-hh-variation', variation.id);
+      applyStylesToElement(elements[i]);
     }
     track('impression', variation.id);
   } else {
@@ -108,8 +176,7 @@
       var els = document.querySelectorAll(selector);
       if (els.length > 0) {
         for (var i = 0; i < els.length; i++) {
-          els[i].textContent = variation.headline;
-          els[i].setAttribute('data-hh-variation', variation.id);
+          applyStylesToElement(els[i]);
         }
         track('impression', variation.id);
         applied = true;

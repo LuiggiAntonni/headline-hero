@@ -55,6 +55,9 @@ window.HeadlineHero = {
       id: v.id,
       headline: v.headline,
       weight: v.weight,
+      styles: v.styles ? JSON.parse(v.styles) : {},
+      customCss: v.customCss || '',
+      animation: v.animation ? JSON.parse(v.animation) : { type: 'none' },
     })),
     null,
     2

@@ -27,6 +27,9 @@ export const experimentsRouter = router({
             name: z.string().min(1),
             headline: z.string().min(1, 'Headline cannot be empty'),
             isControl: z.boolean(),
+            styles: z.string().optional(),
+            customCss: z.string().optional(),
+            animation: z.string().optional(),
           })
         ).min(2, 'At least 2 variations required'),
       })
@@ -49,7 +52,14 @@ export const experimentsRouter = router({
           userId: ctx.session.user.id,
           apiTokenId: apiToken.id,
           variations: {
-            create: input.variations,
+            create: input.variations.map((v) => ({
+              name: v.name,
+              headline: v.headline,
+              isControl: v.isControl,
+              styles: v.styles ? JSON.stringify(v.styles) : null,
+              customCss: v.customCss || null,
+              animation: v.animation ? JSON.stringify(v.animation) : null,
+            })),
           },
         },
         include: {

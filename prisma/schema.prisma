@@ -66,11 +66,14 @@ model Variation {
   experimentId String
   experiment   Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
   name         String     // "Control", "Variant A", etc
-  headline     String     // The actual headline text
+  headline     String     // Fallback plain text (for backwards compatibility)
   weight       Int        @default(50) // Traffic allocation %
   isControl    Boolean    @default(false)
 
-  // Advanced styling options (stored as JSON)
+  // Advanced headline structure (stored as JSON)
+  headlineStructure String?  // JSON: { segments: [{id, type, content, icon, styles}], containerStyles }
+
+  // Legacy styling options (deprecated, use headlineStructure instead)
   styles       String?    // JSON: { fontSize, fontWeight, color, fontFamily, lineHeight, letterSpacing, textAlign, etc }
   customCss    String?    // Custom CSS for advanced users
   animation    String?    // JSON: { type, duration, delay, easing }
