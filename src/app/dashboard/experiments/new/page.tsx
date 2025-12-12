@@ -1,0 +1,176 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { trpc } from '@/lib/trpc/client'
+import Link from 'next/link'
+
+type Variation = {
+  name: string
+  headline: string
+  isControl: boolean
+}
+
+export default function NewExperimentPage() {
+  const router = useRouter()
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [variations, setVariations] = useState<Variation[]>([
+    { name: 'Control', headline: '', isControl: true },
+    { name: 'Variant A', headline: '', isControl: false },
+  ])
+
+  const createExperiment = trpc.experiments.create.useMutation({
+    onSuccess: (data) => {
+      router.push(`/dashboard/experiments/${data.id}`)
+    },
+  })
+
+  const addVariation = () => {
+    const letter = String.fromCharCode(65 + variations.length - 1) // B, C, D...
+    setVariations([
+      ...variations,
+      { name: `Variant ${letter}`, headline: '', isControl: false },
+    ])
+  }
+
+  const removeVariation = (index: number) => {
+    if (variations.length > 2) {
+      setVariations(variations.filter((_, i) => i !== index))
+    }
+  }
+
+  const updateVariation = (index: number, field: keyof Variation, value: string | boolean) => {
+    const updated = [...variations]
+    updated[index] = { ...updated[index], [field]: value }
+    setVariations(updated)
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    createExperiment.mutate({
+      name,
+      description: description || undefined,
+      variations,
+    })
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <header className="bg-white border-b border-gray-200">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center">
+          <Link href="/dashboard" className="text-gray-600 hover:text-gray-900 transition mr-4">
+            ← Back
+          </Link>
+          <h1 className="text-2xl font-bold text-gray-900">Create New Experiment</h1>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <form onSubmit={handleSubmit} className="space-y-8">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Experiment Details</h2>
+
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+                  Experiment Name *
+                </label>
+                <input
+                  id="name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition"
+                  placeholder="e.g., Homepage Hero Headline Test"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
+                  Description (optional)
+                </label>
+                <textarea
+                  id="description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={3}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition resize-none"
+                  placeholder="What are you trying to test?"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-lg font-semibold text-gray-900">Headline Variations</h2>
+              <button
+                type="button"
+                onClick={addVariation}
+                className="px-4 py-2 text-sm font-medium text-indigo-600 hover:text-indigo-700 transition"
+              >
+                + Add Variation
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {variations.map((variation, index) => (
+                <div key={index} className="p-4 border border-gray-200 rounded-lg">
+                  <div className="flex justify-between items-start mb-3">
+                    <div className="flex-1">
+                      <input
+                        type="text"
+                        value={variation.name}
+                        onChange={(e) => updateVariation(index, 'name', e.target.value)}
+                        className="text-sm font-medium text-gray-900 bg-transparent border-none outline-none focus:ring-0 p-0"
+                        placeholder="Variation name"
+                      />
+                      {variation.isControl && (
+                        <span className="ml-2 text-xs text-green-600 font-medium">Control</span>
+                      )}
+                    </div>
+                    {!variation.isControl && variations.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() => removeVariation(index)}
+                        className="text-red-600 hover:text-red-700 text-sm"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                  <textarea
+                    value={variation.headline}
+                    onChange={(e) => updateVariation(index, 'headline', e.target.value)}
+                    required
+                    rows={2}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition resize-none text-sm"
+                    placeholder="Enter your headline text..."
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-4">
+            <Link
+              href="/dashboard"
+              className="px-6 py-3 border border-gray-300 rounded-lg font-semibold text-gray-700 hover:bg-gray-50 transition"
+            >
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={createExperiment.isPending}
+              className="px-6 py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {createExperiment.isPending ? 'Creating...' : 'Create Experiment'}
+            </button>
+          </div>
+        </form>
+      </main>
+    </div>
+  )
+}
