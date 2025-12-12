@@ -48,6 +48,14 @@ export default function NewExperimentPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Validate that all headlines are filled
+    const emptyHeadlines = variations.filter(v => !v.headline.trim())
+    if (emptyHeadlines.length > 0) {
+      alert('Please fill in all headline variations before creating the experiment.')
+      return
+    }
+
     createExperiment.mutate({
       name,
       description: description || undefined,
@@ -145,9 +153,10 @@ export default function NewExperimentPage() {
                     value={variation.headline}
                     onChange={(e) => updateVariation(index, 'headline', e.target.value)}
                     required
+                    minLength={1}
                     rows={2}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition resize-none text-sm"
-                    placeholder="Enter your headline text..."
+                    placeholder="Enter your headline text... (required)"
                   />
                 </div>
               ))}

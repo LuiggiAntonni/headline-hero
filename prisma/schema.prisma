@@ -69,6 +69,12 @@ model Variation {
   headline     String     // The actual headline text
   weight       Int        @default(50) // Traffic allocation %
   isControl    Boolean    @default(false)
+
+  // Advanced styling options (stored as JSON)
+  styles       String?    // JSON: { fontSize, fontWeight, color, fontFamily, lineHeight, letterSpacing, textAlign, etc }
+  customCss    String?    // Custom CSS for advanced users
+  animation    String?    // JSON: { type, duration, delay, easing }
+
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { router, protectedProcedure } from '../trpc'
 import { nanoid } from 'nanoid'
+import { analyzeExperiment, type VariationStats } from '@/lib/statistics'
 
 export const experimentsRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
@@ -23,11 +24,11 @@ export const experimentsRouter = router({
         description: z.string().optional(),
         variations: z.array(
           z.object({
-            name: z.string(),
-            headline: z.string(),
+            name: z.string().min(1),
+            headline: z.string().min(1, 'Headline cannot be empty'),
             isControl: z.boolean(),
           })
-        ).min(2),
+        ).min(2, 'At least 2 variations required'),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -132,8 +133,8 @@ export const experimentsRouter = router({
         throw new Error('Experiment not found')
       }
 
-      // Calculate analytics for each variation
-      const analytics = experiment.variations.map((variation) => {
+      // Calculate basic analytics for each variation
+      const basicAnalytics: VariationStats[] = experiment.variations.map((variation) => {
         const impressions = variation.events.filter((e) => e.type === 'impression').length
         const conversions = variation.events.filter((e) => e.type === 'conversion').length
         const conversionRate = impressions > 0 ? (conversions / impressions) * 100 : 0
@@ -141,7 +142,6 @@ export const experimentsRouter = router({
         return {
           variationId: variation.id,
           variationName: variation.name,
-          headline: variation.headline,
           impressions,
           conversions,
           conversionRate: parseFloat(conversionRate.toFixed(2)),
@@ -149,9 +149,54 @@ export const experimentsRouter = router({
         }
       })
 
+      // Run statistical analysis
+      const statisticalAnalysis = analyzeExperiment(basicAnalytics)
+
+      // Combine basic analytics with statistical results
+      const enrichedAnalytics = basicAnalytics.map((basic) => {
+        const stats = basic.isControl
+          ? statisticalAnalysis.control
+          : statisticalAnalysis.variants.find((v) => v.variationId === basic.variationId)
+
+        const variation = experiment.variations.find((v) => v.id === basic.variationId)
+
+        return {
+          ...basic,
+          headline: variation?.headline || '',
+          // Statistical metrics
+          zScore: stats?.zScore || 0,
+          pValue: stats?.pValue || 1,
+          improvement: stats?.improvement || 0,
+          uplift: stats?.uplift || 0,
+          confidenceInterval: stats?.confidenceInterval || { lower: 0, upper: 0 },
+          isStatisticallySignificant: stats?.isStatisticallySignificant || false,
+          hasEnoughSampleSize: stats?.hasEnoughSampleSize || false,
+        }
+      })
+
       return {
         experiment,
-        analytics,
+        analytics: enrichedAnalytics,
+        statistical: {
+          winner: statisticalAnalysis.winner
+            ? {
+                ...statisticalAnalysis.winner,
+                headline:
+                  experiment.variations.find(
+                    (v) => v.id === statisticalAnalysis.winner?.variationId
+                  )?.headline || '',
+              }
+            : null,
+          requiredSampleSize: statisticalAnalysis.requiredSampleSize,
+          currentTotalSamples: statisticalAnalysis.currentTotalSamples,
+          progressPercentage: Math.round(
+            (statisticalAnalysis.currentTotalSamples /
+              statisticalAnalysis.requiredSampleSize) *
+              100
+          ),
+          isValid: statisticalAnalysis.isValid,
+          recommendations: statisticalAnalysis.recommendations,
+        },
       }
     }),
 })
