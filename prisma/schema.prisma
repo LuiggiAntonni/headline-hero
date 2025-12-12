@@ -6,8 +6,9 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:./dev.db"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 // User & Authentication
@@ -29,7 +30,7 @@ model ApiToken {
   token     String   @unique
   name      String
   userId    String
-  user      User     @relate(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   lastUsed  DateTime?
 
@@ -45,9 +46,9 @@ model Experiment {
   description String?
   status      String   @default("draft") // draft, running, paused, completed
   userId      String
-  user        User     @relate(fields: [userId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   apiTokenId  String
-  apiToken    ApiToken @relate(fields: [apiTokenId], references: [id], onDelete: Cascade)
+  apiToken    ApiToken @relation(fields: [apiTokenId], references: [id], onDelete: Cascade)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -63,7 +64,7 @@ model Experiment {
 model Variation {
   id           String     @id @default(cuid())
   experimentId String
-  experiment   Experiment @relate(fields: [experimentId], references: [id], onDelete: Cascade)
+  experiment   Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
   name         String     // "Control", "Variant A", etc
   headline     String     // The actual headline text
   weight       Int        @default(50) // Traffic allocation %
@@ -80,9 +81,9 @@ model Variation {
 model Event {
   id           String     @id @default(cuid())
   experimentId String
-  experiment   Experiment @relate(fields: [experimentId], references: [id], onDelete: Cascade)
+  experiment   Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
   variationId  String
-  variation    Variation  @relate(fields: [variationId], references: [id], onDelete: Cascade)
+  variation    Variation  @relation(fields: [variationId], references: [id], onDelete: Cascade)
   type         String     // "impression" or "conversion"
   sessionId    String?    // Browser session ID
   userId       String?    // End-user ID (if tracked)
